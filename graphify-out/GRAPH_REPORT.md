@@ -1,4 +1,4 @@
-# Graph Report - insta-automation  (2026-10-22)
+# Graph Report - insta-automation  (2026-11-02)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7a651106`
+- Built from commit: `37b242c7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -2019,8 +2019,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `@testing-library/jest-dom` be split into smaller, more focused modules?**
   _Cohesion score 0.01754015215553677 - nodes in this community are weakly interconnected._
 - **Why does `DmMessage` connect `guideDeliveryRepository.test.ts` to `codex-runtime/package.json`, `Conversations.tsx`, `2026-08-16-instagram-automation-canonical-backlog.md`, `lucide-react`, `Assistant.tsx`, `GROW-002 DM Recovery Timing Experiment Design`, `Task 8 Report: Segment and Aggregate Reporting in Admin UI`, `advisorReadService.ts`, `"dm_recovery_reminder"`, `Instagram Automation P2 Remediation Design`, `standardize-public-replies.ts`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `Conversations.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.023678599483784087 - nodes in this community are weakly interconnected._
 - **Why does `prisma` connect `prisma.ts` to `PARENT-001 — Age-aware parent profile and next-resource loop`, `eventLogger.ts`, `historicalRecoveryRecheck.ts`, `linkGuideFlowCore.ts`, `ResizeObserverStub`, `guide-covers/types.ts`, `lib/types.ts`, `dmRecoveryService.ts`, `guideGatePayloads.ts`, `ref_vitest`, `recoveryCampaignControl.ts`, `Global Constraints`, `guideDeliveryPlanner.ts`, `advisorService.ts`, `expandedRecoveryCampaignSelector.ts`, `guideDeliveryReviewService.ts`, `lucide-react`, `originClassifier.ts`, `expanded-recovery-rollout-core.ts`, `resources.routes.ts`, `FeedFollowAttributionDrawer.tsx`, `Assistant.tsx`, `guideCoverRepositoryContract.test.ts`, `ref_zod`, `expandedRecoveryRolloutOperator.test.ts`, `messageHandler.test.ts`, `feedFollowSnapshotWorker.ts`, `guideDeliveryRepository.ts`, `recoveryReminders.routes.ts`, `upcomingAutomationBinding.ts`, `followerFlow.ts`, `dmRecoveryPolicy.ts`, `historicalRecoveryWorker.test.ts`, `Task 7 Report — Stop Expanded Recovery as a Group`, `guideAccessMetrics.ts`, `Task 5 Report — Live Pre-Send Public-Comment Gate`, `Expanded historical-recovery fail-closed rollout`, `historicalRecoverySelector.ts`, `File Structure`, `codex-runtime/src/server.ts`, `replyDraftService.ts`, `commentHandler.test.ts`, `Guide delivery operations`, `publicRecoveryDispatchPostgresContract.test.ts`, `Deploy guide — Tiny Soho admin`, `Maison Editorial Production Readiness Design`, `followerFlowCore.ts`, `Parent value and retention`, `INSIGHT-003 — Audience intelligence and profile enrichment`, `Tiny Soho US Growth Lab Design`, `"recovery_candidate"`, `recoveryReminders.routes.test.ts`, `scripts`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
