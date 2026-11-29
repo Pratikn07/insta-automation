@@ -3,13 +3,11 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 const getSession = vi.fn(() => new Promise(() => {}));
 const refreshSession = vi.fn(() => new Promise(() => {}));
 
-vi.mock("./supabase", () => ({
-  supabase: {
-    auth: {
-      // The stall this timeout exists for: a token call that never settles.
-      getSession: (...a: unknown[]) => getSession(...(a as [])),
-      refreshSession: (...a: unknown[]) => refreshSession(...(a as [])),
-    },
+vi.mock("./session", () => ({
+  authSession: {
+    // The stall this timeout exists for: a token call that never settles.
+    getAccessToken: (...a: unknown[]) => getSession(...(a as [])),
+    refreshAccessToken: (...a: unknown[]) => refreshSession(...(a as [])),
   },
 }));
 
@@ -27,7 +25,7 @@ const { MutationNotDispatchedError, MutationOutcomeUnknownError } = await import
 /** A session that resolves, so a test can reach the fetch call itself. */
 function withSession() {
   getSession.mockImplementation(
-    () => Promise.resolve({ data: { session: { access_token: "token" } } }) as never,
+    () => Promise.resolve("token") as never,
   );
 }
 
@@ -41,7 +39,7 @@ function jsonResponse(body: unknown, status = 200) {
   } as unknown as Response;
 }
 
-// The stall these bound: a Supabase auth call that never settles, upstream of
+// The stall these bound: a session lookup that never settles, upstream of
 // fetch. `getSession` is mocked to hang for the whole file, so a read that did not
 // bound its dependencies would sit in `pending` forever and the page would hold
 // its skeletons rather than showing an error.
@@ -181,7 +179,7 @@ describe("apiMutation dispatch phase", () => {
   });
 
   it("reports a pre-dispatch auth stall as definitely not dispatched", async () => {
-    // Never settles: exactly the Supabase stall, and it happens before fetch.
+    // Never settles: exactly the session-lookup stall, and it happens before fetch.
     getSession.mockImplementation(() => new Promise(() => {}));
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
@@ -310,10 +308,10 @@ describe("apiMutation dispatch phase", () => {
 
   it("retries once after refreshing a rejected session, because 401 proves nothing ran", async () => {
     getSession.mockImplementation(
-      () => Promise.resolve({ data: { session: { access_token: "stale" } } }) as never,
+      () => Promise.resolve("stale") as never,
     );
     refreshSession.mockImplementation(
-      () => Promise.resolve({ data: { session: { access_token: "fresh" } }, error: null }) as never,
+      () => Promise.resolve("fresh") as never,
     );
     const fetchSpy = vi
       .fn()
@@ -332,7 +330,7 @@ describe("apiMutation dispatch phase", () => {
   it("does not refresh-retry a 5xx", async () => {
     withSession();
     refreshSession.mockImplementation(
-      () => Promise.resolve({ data: { session: { access_token: "fresh" } }, error: null }) as never,
+      () => Promise.resolve("fresh") as never,
     );
     const fetchSpy = vi.fn(() => Promise.resolve(jsonResponse({ error: "boom" }, 500)));
     vi.stubGlobal("fetch", fetchSpy);

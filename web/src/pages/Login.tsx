@@ -3,8 +3,16 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/lib/supabase";
+import { signIn, type SignInError } from "@/lib/session";
 import { toast } from "sonner";
+
+const SIGN_IN_MESSAGES: Record<SignInError, string> = {
+  // One message for a wrong email and a wrong password, so neither leaks which.
+  invalid_credentials: "Wrong email or password.",
+  too_many_attempts: "Too many tries. Wait 15 minutes, then try again.",
+  unreachable: "Can't reach the Tiny Soho server. Check your connection and try again.",
+  unexpected: "Sign-in failed. Try again in a minute.",
+};
 
 export function Login() {
   const [email, setEmail] = useState("");
@@ -15,19 +23,13 @@ export function Login() {
     e.preventDefault();
     if (!email || !password) return;
     setSubmitting(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const result = await signIn(email, password);
     setSubmitting(false);
-    if (error) {
-      // Supabase returns a generic "Invalid login credentials" for both wrong
-      // email and wrong password — keep it friendly without leaking which.
-      toast.error(
-        error.message === "Invalid login credentials"
-          ? "Wrong email or password."
-          : error.message,
-      );
+    if (!result.ok) {
+      toast.error(SIGN_IN_MESSAGES[result.error]);
       return;
     }
-    // On success, onAuthStateChange in useAuth swaps to the app automatically.
+    // On success, useAuth hears the new session and swaps to the app.
   }
 
   return (

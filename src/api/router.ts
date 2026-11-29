@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
-import { requireAdmin } from "./auth.js";
+import { adminAllowlist, adminAuthStore, requireAdmin } from "./auth.js";
+import { createAdminAuthRouter } from "./adminAuth.routes.js";
 import { keywordsRouter } from "./keywords.routes.js";
 import { resourcesRouter } from "./resources.routes.js";
 import { resourceCoversRouter } from "./resourceCovers.routes.js";
@@ -24,6 +25,9 @@ import { experimentsRouter } from "./experiments.routes.js";
 import { logger } from "../lib/logger.js";
 
 export const apiRouter = Router();
+
+// Sign-in has to sit in front of requireAdmin: nobody holds a session yet.
+apiRouter.use("/auth", createAdminAuthRouter({ store: adminAuthStore, allowlist: adminAllowlist }));
 
 apiRouter.use(requireAdmin);
 

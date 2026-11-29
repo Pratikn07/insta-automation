@@ -1,14 +1,11 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mediaUploadSignature } from "../lib/mediaUploadSignature.js";
 
-const createSignedUploadUrl = vi.fn();
-
-vi.mock("../lib/supabase.js", () => ({
-  supabase: { storage: { from: () => ({ createSignedUploadUrl }) } },
-  publicMediaUrl: (path: string) => `https://cdn.example.com/${path}`,
-}));
-vi.mock("../config/env.js", () => ({ env: { SUPABASE_BUCKET: "media" } }));
+const SECRET = "w".repeat(40);
+const mockEnv: { GUIDE_COVER_MEDIA_BASE_URL?: string; GUIDE_COVER_MEDIA_WRITE_TOKEN?: string } = {};
+vi.mock("../config/env.js", () => ({ env: mockEnv }));
 
 const { uploadRouter } = await import("./upload.routes.js");
 
@@ -22,10 +19,8 @@ function makeApp() {
 }
 
 beforeEach(() => {
-  createSignedUploadUrl.mockReset().mockResolvedValue({
-    data: { token: "token-1", signedUrl: "https://storage.example.com/upload?token=token-1" },
-    error: null,
-  });
+  mockEnv.GUIDE_COVER_MEDIA_BASE_URL = "https://media.example.com/";
+  mockEnv.GUIDE_COVER_MEDIA_WRITE_TOKEN = SECRET;
 });
 
 /**
@@ -41,8 +36,9 @@ describe("signed upload paths", () => {
       .expect(200);
 
     expect(response.body.path).toBe(`image/${UPLOAD_ID}.png`);
-    expect(response.body.publicUrl).toBe(`https://cdn.example.com/image/${UPLOAD_ID}.png`);
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(`image/${UPLOAD_ID}.png`);
+    expect(response.body.publicUrl).toBe(
+      `https://media.example.com/insta-resources/image/${UPLOAD_ID}.png`,
+    );
   });
 
   it("returns the identical path when the same intent re-signs", async () => {
@@ -59,8 +55,6 @@ describe("signed upload paths", () => {
       .post("/api/upload/sign")
       .send({ kind: "image", filename: "photo.png" })
       .expect(400);
-
-    expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
   it("rejects a header that disagrees with the body before signing", async () => {
@@ -71,7 +65,6 @@ describe("signed upload paths", () => {
       .expect(400);
 
     expect(response.body).toEqual({ error: "idempotency_key_mismatch" });
-    expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
   it("falls back to a safe extension rather than trusting the filename", async () => {
@@ -94,14 +87,38 @@ describe("signed upload paths", () => {
     expect(response.body.path).toBe(`image/${UPLOAD_ID}.jpg`);
   });
 
-  it("reports a signing failure without inventing a path", async () => {
-    createSignedUploadUrl.mockResolvedValue({ data: null, error: { message: "denied" } });
+  it("refuses to sign when the media Worker is not configured", async () => {
+    delete mockEnv.GUIDE_COVER_MEDIA_WRITE_TOKEN;
 
     const response = await request(makeApp())
       .post("/api/upload/sign")
       .send({ id: UPLOAD_ID, kind: "image", filename: "photo.png" })
-      .expect(500);
+      .expect(503);
 
-    expect(response.body.error).toBe("sign_failed");
+    expect(response.body.error).toBe("upload_not_configured");
+  });
+});
+
+/**
+ * The Worker recomputes this signature, so the link only works for this one key and
+ * only until it expires. The write token itself never reaches the browser.
+ */
+describe("signed upload link", () => {
+  it("signs the object key and expiry with the write token", async () => {
+    const before = Math.floor(Date.now() / 1000);
+    const response = await request(makeApp())
+      .post("/api/upload/sign")
+      .send({ id: UPLOAD_ID, kind: "pdf", filename: "guide.pdf" })
+      .expect(200);
+
+    const url = new URL(response.body.signedUrl);
+    const key = url.pathname.slice(1);
+    const exp = Number(url.searchParams.get("exp"));
+
+    expect(key).toBe(`insta-resources/pdf/${UPLOAD_ID}.pdf`);
+    expect(exp - before).toBeGreaterThanOrEqual(15 * 60);
+    expect(exp - before).toBeLessThanOrEqual(15 * 60 + 2);
+    expect(url.searchParams.get("sig")).toBe(mediaUploadSignature(SECRET, key, exp));
+    expect(response.body.signedUrl).not.toContain(SECRET);
   });
 });

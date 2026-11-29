@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { authSession } from "./session";
 import type { DayRange } from "./dateRange";
 import { awaitWithSignal, withDeadline } from "./requestDeadline";
 import { MutationNotDispatchedError, MutationOutcomeUnknownError } from "./mutationOutcome";
@@ -58,19 +58,13 @@ function extractErrorMessage(body: unknown, status: number): string {
 }
 
 async function getAccessToken(forceRefresh: boolean): Promise<string | undefined> {
-  if (forceRefresh) {
-    const { data, error } = await supabase.auth.refreshSession();
-    if (error) return undefined;
-    return data.session?.access_token;
-  }
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token;
+  return forceRefresh ? authSession.refreshAccessToken() : authSession.getAccessToken();
 }
 
 /**
- * The Supabase auth client takes no signal, so its promise is the one thing we
- * can only stop waiting on rather than cancel. Everything downstream of it is
- * genuinely abortable.
+ * The session lookup takes no signal, so its promise is the one thing we can only
+ * stop waiting on rather than cancel. Everything downstream of it is genuinely
+ * abortable.
  */
 async function getAccessTokenBounded(
   forceRefresh: boolean,

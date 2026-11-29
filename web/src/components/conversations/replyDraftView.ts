@@ -8,7 +8,7 @@ import type {
 /**
  * The reply-draft card's rules, kept free of any data-fetching import so they can
  * be tested without app env (same convention as connectionView.ts — importing a
- * component that pulls in @/lib/api throws without VITE_SUPABASE_*).
+ * component that pulls in @/lib/api needs app env and a browser session).
  */
 
 /** Statuses the owner can still act on. Anything else is history. */
