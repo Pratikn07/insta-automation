@@ -1,12 +1,18 @@
 import { z } from "zod";
-import { supabase, publicMediaUrl } from "../lib/supabase.js";
 import { env } from "../config/env.js";
+import { signedMediaUploadUrl } from "../lib/mediaUploadSignature.js";
 import { idempotencyKeyMismatch } from "./createReplay.js";
 import { asyncRouter } from "./asyncRouter.js";
 
 export const uploadRouter = asyncRouter();
 
 const allowedKinds = ["image", "pdf"] as const;
+
+/**
+ * Guide media lives in R2 under `insta-resources/`, the same layout the files had in
+ * the Supabase bucket of that name, and the Worker serves it publicly.
+ */
+const MEDIA_PREFIX = "insta-resources";
 
 /**
  * `id` comes from the browser and names the upload intent.
@@ -32,24 +38,24 @@ uploadRouter.post("/sign", async (req, res) => {
     return res.status(400).json({ error: "idempotency_key_mismatch" });
   }
 
+  const baseUrl = env.GUIDE_COVER_MEDIA_BASE_URL;
+  const secret = env.GUIDE_COVER_MEDIA_WRITE_TOKEN;
+  if (!baseUrl || !secret) {
+    return res.status(503).json({ error: "upload_not_configured" });
+  }
+
   // The extension is derived, never trusted: only this charset can reach a
   // storage key, so a filename cannot smuggle a path segment into it.
   const ext = filename.split(".").pop()?.toLowerCase() ?? "";
   const safeExt = /^[a-z0-9]{1,8}$/.test(ext) ? ext : kind === "pdf" ? "pdf" : "jpg";
   const path = `${kind}/${id}.${safeExt}`;
 
-  const { data, error } = await supabase.storage
-    .from(env.SUPABASE_BUCKET)
-    .createSignedUploadUrl(path);
-
-  if (error || !data) {
-    return res.status(500).json({ error: "sign_failed", detail: error?.message });
-  }
-
-  res.json({
-    path,
-    token: data.token,
-    signedUrl: data.signedUrl,
-    publicUrl: publicMediaUrl(path),
+  const { signedUrl, publicUrl } = signedMediaUploadUrl({
+    baseUrl,
+    secret,
+    key: `${MEDIA_PREFIX}/${path}`,
   });
+
+  // `token` was Supabase's upload token; the signature now rides in `signedUrl`.
+  res.json({ path, token: "", signedUrl, publicUrl });
 });

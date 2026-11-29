@@ -225,12 +225,13 @@ It expires automatically. Stop if logs show a Pacific-day check-constraint error
 
 #### Read-only HTTP smoke checks
 
-Use a current Supabase access token for an allowlisted `ADMIN_EMAIL`. These are
-authenticated `GET` requests only; they do not start a backend or mutate data.
+Use a session token for an allowlisted `ADMIN_EMAIL` (the `token` field returned by
+`POST /api/auth/login`). These are authenticated `GET` requests only; they do not
+start a backend or mutate data.
 
 ```sh
 export API_BASE="https://YOUR.up.railway.app"
-export ADMIN_JWT="<allowlisted Supabase access token>"
+export ADMIN_JWT="<session token from POST /api/auth/login>"
 
 curl -fsS \
   -H "Authorization: Bearer $ADMIN_JWT" \
@@ -301,12 +302,8 @@ This creates a preview deploy. Note the URL it prints.
 ### Set env vars:
 
 ```sh
-vercel env add VITE_SUPABASE_URL production
-# paste: https://kukpvpklizsvedcmybhn.supabase.co
-
-vercel env add VITE_SUPABASE_ANON_KEY production
-# paste: sb_publishable_cVwOAgtDTfl6hn7wNz-Lnw_Sjcj5N0p
-
+# Sign-in goes through the API (POST /api/auth/login) since the Supabase project
+# was paused on 2026-11-26, so the API URL is the only console setting.
 vercel env add VITE_API_URL production
 # paste: https://YOUR.up.railway.app
 ```
@@ -353,10 +350,23 @@ Save.
 ## 5. Smoke test
 
 1. Open `https://tinysoho-admin.vercel.app` on phone or laptop
-2. Magic-link login with `ADMIN_EMAIL` → click link in inbox → land on Home
-3. Stat cards load (means JWT verified, Railway is reachable, CORS works)
+2. Sign in with an `ADMIN_EMAIL` address and its password → land on Home
+3. Stat cards load (means the session was accepted, Railway is reachable, CORS works)
 4. Click Keywords → list loads
 5. Try logging in with a non-allowlisted email → should be rejected
+
+### Admin accounts
+
+Sign-in is checked by the API against `admin_users` in Postgres (Supabase Auth held it
+until the project was paused on 2026-11-26). An address needs both a row there and a
+place in `ADMIN_EMAIL`. To add an account or reset a password, run this from a machine
+with the production `DATABASE_URL` and type the password at the hidden prompt:
+
+```sh
+DATABASE_URL=... npx tsx scripts/set-admin-password.ts her@gmail.com
+```
+
+Setting a password signs out every browser that account had signed in.
 
 If any step fails, see Troubleshooting below.
 
@@ -498,7 +508,6 @@ Both are recoverable only by re-doing work the owner already did.
 | Symptom | Fix |
 |---|---|
 | `CORS blocked` on Vercel calling Railway | `WEB_ORIGIN` doesn't include the Vercel URL exactly. Paste it again, no trailing slash. |
-| Local `npm run build` in `web/` emits a suspiciously small bundle | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are unset. `src/lib/supabase.ts` throws on import, everything downstream is tree-shaken, and the build still exits 0 with no app code in it. Copy `web/.env.example` to `web/.env.local`. Vercel sets these in production, so deploys are unaffected. |
 | Assistant says "isn't set up on this environment yet" | `CODEX_RUNTIME_URL` or `CODEX_RUNTIME_TOKEN` missing on the API. |
 | Assistant says "is not enabled yet" but ChatGPT is connected | `AI_ADVISOR_ENABLED` is still `false`. Expected until step 3 above. |
 | `appServerReady: false` on the runtime | The app-server child died after boot. `railway logs` on `codex-runtime`. |

@@ -35,7 +35,7 @@ export function TopBar({
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="label-caps hidden normal-case tracking-[0.06em] sm:inline">
-          {session?.user.email}
+          {session?.email}
         </span>
         <Button size="icon" variant="ghost" onClick={signOut} title="Sign out">
           <LogOut className="size-4" />

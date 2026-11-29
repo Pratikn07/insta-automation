@@ -1,30 +1,13 @@
 import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { readSession, subscribeSession, type AdminSession } from "@/lib/session";
 
 export function useAuth() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<AdminSession | null>(() => readSession());
 
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-    });
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
+  useEffect(() => subscribeSession(setSession), []);
 
-  return { session, loading };
+  // Reading the session is synchronous now, so there is never a loading phase.
+  return { session, loading: false };
 }
 
-export async function signOut() {
-  await supabase.auth.signOut();
-}
+export { signOut } from "@/lib/session";

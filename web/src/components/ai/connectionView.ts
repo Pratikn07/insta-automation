@@ -4,9 +4,9 @@ import type { AiConnectionStatus, AiLoginStart } from "@/lib/types";
  * The connection card's state machine, kept free of any data-fetching import.
  *
  * It lives apart from AiConnectionCard.tsx because that file imports `@/lib/api`,
- * which imports `@/lib/supabase` and throws without VITE_SUPABASE_* at module
- * load. Every other component test in this app follows the same rule: the pure
- * logic is importable on its own, so it can be tested without app env.
+ * which reads app env and the browser's admin session. Every other component
+ * test in this app follows the same rule: the pure logic is importable on its
+ * own, so it can be tested without app env.
  */
 export type ConnectionView =
   | { kind: "loading" }

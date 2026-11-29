@@ -2051,3 +2051,35 @@ model GuideLinkClick {
   @@index([sendId, isBot])
   @@map("guide_link_click")
 }
+
+/// Who may sign in to the admin console. Supabase Auth held this until the
+/// project was paused on 2026-11-26; the console now checks passwords itself.
+/// Access also needs the email in ADMIN_EMAIL, so removing an address there
+/// locks it out even while this row remains.
+model AdminUser {
+  email        String         @id
+  /// bcrypt hash. Rows imported from Supabase keep their original `$2a$` hash,
+  /// so the owner's existing password still works.
+  passwordHash String         @map("password_hash")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions     AdminSession[]
+
+  @@map("admin_users")
+}
+
+/// One signed-in browser. Only the SHA-256 of the bearer token is stored, so a
+/// read of this table cannot be replayed as a login.
+model AdminSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  email     String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user AdminUser @relation(fields: [email], references: [email], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([email])
+  @@map("admin_sessions")
+}

@@ -3,8 +3,8 @@ import type { AdvisorHistoryItem, AdvisorResponse, AiConnectionStatus } from "@/
 /**
  * The Assistant page's rules, kept free of any data-fetching import so they can be
  * tested without app env (same convention as connectionView.ts and
- * replyDraftView.ts — importing a component that pulls in @/lib/api throws
- * without VITE_SUPABASE_*).
+ * replyDraftView.ts — a component that pulls in @/lib/api needs app env and a
+ * browser session).
  */
 
 export const MAX_QUESTION_LENGTH = 2000;
